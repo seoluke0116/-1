@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>카지노 텍사스 홀덤</title>
-<meta name="claude:search" content="카지노 현금 게임 규칙의 텍사스 홀덤입니다. 방 코드를 입력해 최대 4명이 함께하고, 빈자리는 AI로 채울 수 있습니다.">
+<meta name="claude:search" content="카지노 방식의 텍사스 홀덤과 세븐 카드 스터드입니다. 방 코드를 입력해 최대 4명이 함께하고, 빈자리는 AI로 채울 수 있습니다.">
 <style>
 :root{--felt:#14543a;--rail:#3b2618;--ink:#eef2ee;--gold:#f0c54b;--bg:#0f1714}
 *{box-sizing:border-box}
@@ -23,7 +23,7 @@ header button{padding:6px 10px;font-size:13px}
 main{max-width:900px;margin:0 auto;padding:0 12px 24px}
 </style>
 <header>
-<h1>♠ 카지노 텍사스 홀덤 <small id="sub">노리밋 · 가상 칩</small></h1>
+<h1>♠ 카지노 포커 <small id="sub">노리밋 · 가상 칩</small></h1>
 <button id="rankBtn">족보 보기</button>
 <button id="leaveBtn">나가기</button>
 </header>
@@ -35,6 +35,9 @@ main{max-width:900px;margin:0 auto;padding:0 12px 24px}
 #start input{font:inherit;padding:10px;border-radius:8px;border:1px solid #47655a;background:#0d201a;color:var(--ink);text-align:center;min-width:0}
 #start .row{display:flex;gap:8px}#start .row input{flex:1;letter-spacing:4px}
 #makeBtn{background:#1f7a4d;font-weight:700}
+.games{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px}
+.games label{display:flex;gap:4px;align-items:center}.games input{width:auto}
+.opts label[hidden]{display:none}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
 .opts label{display:flex;flex-direction:column;gap:2px;min-width:0}
 .opts input{width:100%}
@@ -48,13 +51,18 @@ main{max-width:900px;margin:0 auto;padding:0 12px 24px}
 #again,#showResult,#aiAdd,#aiDel,#force{background:#3d4f48}
 </style>
 <div id="start"><div class="card2">
-<h2>♠ 카지노 텍사스 홀덤</h2>
+<h2>♠ 카지노 포커</h2>
 <input id="nick" maxlength="8" placeholder="닉네임 (8자까지)" aria-label="닉네임">
+<div class="games" role="radiogroup" aria-label="게임 종류">
+<label><input type="radio" name="game" id="gHold" checked> 텍사스 홀덤</label>
+<label><input type="radio" name="game" id="gStud"> 세븐 스터드 (7장·히든)</label>
+</div>
 <div class="opts">
 <label>시작 칩<input type="number" id="optBuy" value="10000" min="1" inputmode="numeric"></label>
 <label>최소 칩 단위<input type="number" id="optUnit" value="10" min="1" inputmode="numeric"></label>
-<label>스몰 블라인드<input type="number" id="optSb" value="50" min="1" inputmode="numeric"></label>
-<label>빅 블라인드<input type="number" id="optBb" value="100" min="1" inputmode="numeric"></label>
+<label id="sbLab">스몰 블라인드<input type="number" id="optSb" value="50" min="1" inputmode="numeric"></label>
+<label id="bbLab">빅 블라인드<input type="number" id="optBb" value="100" min="1" inputmode="numeric"></label>
+<label id="anteLab" style="grid-column:1/-1" hidden>기본 베팅 (모두 똑같이 냄)<input type="number" id="optAnte" value="100" min="1" inputmode="numeric"></label>
 <label style="grid-column:1/-1">최소 레이즈(벳) 금액<input type="number" id="optMinr" min="1" inputmode="numeric" placeholder="비우면 빅 블라인드와 같음"></label>
 </div>
 <button id="makeBtn">방 만들기 (최대 4명 · AI 추가 가능)</button>
@@ -84,6 +92,13 @@ main{max-width:900px;margin:0 auto;padding:0 12px 24px}
 .card.red{--c:#c8102e}
 .card.flip{animation:flip .6s linear both}
 @keyframes flip{0%{transform:scaleX(1);background:#8c1d2f;color:transparent}49%{transform:scaleX(0);background:#8c1d2f;color:transparent}50%{transform:scaleX(0);background:#fff;color:var(--c,#111)}100%{transform:scaleX(1);background:#fff;color:var(--c,#111)}}
+.cards.stud{gap:0}
+.cards.stud .card{position:relative}
+.cards.stud .card{width:36px;align-items:flex-start;padding-left:3px;font-size:13px}
+.cards.stud .card i{font-size:15px}
+.cards.stud .card+.card{margin-left:-14px}
+.cards.stud.me .card+.card{margin-left:-6px}
+.card.hole{background:#ffe38a;box-shadow:inset 0 -6px #8c1d2f,0 2px 5px #0007}
 .card.back{background:repeating-linear-gradient(45deg,#8c1d2f 0 5px,#a8354a 5px 10px);border:3px solid #fff}
 .card.hl{outline:3px solid var(--gold);transform:translateY(-4px)}
 .bet{position:absolute;transform:translate(-50%,-50%);background:#000a;border:1px solid var(--gold);border-radius:99px;padding:1px 9px;font-weight:700;white-space:nowrap}
@@ -98,11 +113,11 @@ main{max-width:900px;margin:0 auto;padding:0 12px 24px}
 @media(max-width:640px){
 #table{height:540px;border-radius:40px;border-width:7px}
 .seat{width:112px;font-size:12px}
-#center{top:54%!important}
+#center{top:58%!important}
 .seat.side{top:30%!important}.seat.lf{left:58px!important}.seat.rt{left:calc(100% - 58px)!important}
-.bet.topbet{left:50%!important;top:25%!important}
+.bet.topbet{left:50%!important;top:28%!important}
 .card{width:36px;height:52px;font-size:14px}.card i{font-size:16px}
-.cards{height:55px}.slot{width:36px;height:52px}#board{gap:3px;height:56px}#center{width:220px}
+.cards{height:55px}.cards.stud .card{width:26px;font-size:11px;padding-left:2px}.cards.stud .card i{font-size:13px}.cards.stud .card+.card{margin-left:-12px}.cards.stud.me .card{width:36px;font-size:13px}.cards.stud.me .card+.card{margin-left:-4px}.slot{width:36px;height:52px}#board{gap:3px;height:56px}#center{width:220px}
 }
 </style>
 <div id="table"><div id="deck" class="card back"></div><div id="center"><div id="pot"></div><div id="board"></div><div id="msg"></div></div></div>
@@ -116,6 +131,7 @@ main{max-width:900px;margin:0 auto;padding:0 12px 24px}
 #num{width:100px;font:inherit;padding:4px 8px;border-radius:6px;border:1px solid #47655a;background:#0d201a;color:var(--ink)}
 #numLab{width:100%;text-align:center}
 #log{background:#16221d;border-radius:10px;padding:8px 10px;height:150px;overflow:auto;font-size:13px}
+@media(max-width:640px){#actions #raiseRow{order:1}#numLab{width:auto}}
 </style>
 <div id="actions">
 <div id="raiseRow"><span id="minLab"></span><input type="range" id="slider" step="10" aria-label="올릴 총액"><span id="maxLab"></span><label id="numLab">직접 입력 <input type="number" id="num" step="10" inputmode="numeric"></label></div>
@@ -131,8 +147,8 @@ dialog td{padding:2px 8px;border-bottom:1px solid #ffffff1f}
 <dialog id="result"><h3>🏆 게임 결과</h3><table><tbody id="resultBody"></tbody></table><p id="resultInfo"></p><button id="resultAgain">새 게임</button> <button id="closeResult">닫기</button></dialog>
 <dialog id="ranks"><h3>족보 (위가 강함)</h3><table></table><p>A는 A-2-3-4-5에서만 1로 씁니다. 무늬 우열은 없고 5장이 같으면 팟을 나눕니다.</p><button id="closeRanks">닫기</button></dialog>
 <script id="engine">
-let SB=50,BB=100,BUY=10000,UNIT=10,MINR=100;
-function setRules(r){SB=r.sb;BB=r.bb;BUY=r.buy;UNIT=r.unit;MINR=r.minr||r.bb}
+let SB=50,BB=100,BUY=10000,UNIT=10,MINR=100,GAME='holdem';
+function setRules(r){GAME=r.game==='stud'?'stud':'holdem';SB=r.sb;BB=r.bb;BUY=r.buy;UNIT=r.unit;MINR=r.minr||r.bb}
 const SUITS=['♠','♥','♦','♣'];
 const RN={11:'J',12:'Q',13:'K',14:'A'};
 const rn=r=>RN[r]||String(r);
@@ -170,12 +186,39 @@ function put(p,x){x=Math.min(x,p.stack);p.stack-=x;p.bet+=x;p.total+=x;if(!p.sta
 function startHand(S,deck){
   S.players.forEach(p=>{Object.assign(p,{cards:[],bet:0,total:0,folded:false,allin:false,actedAt:null,say:'',show:false,won:0})});
   const n=S.players.length;
-  S.hand++;S.button=nx(S,S.button);S.sb=n===2?S.button:nx(S,S.button);S.bbi=nx(S,S.sb);
+  S.hand++;S.button=nx(S,S.button);S.game=GAME;
+  if(GAME==='stud'){startStud(S,deck);return}
+  S.sb=n===2?S.button:nx(S,S.button);S.bbi=nx(S,S.sb);
   S.deck=deck||shuffle(newDeck());S.board=[];S.burn=0;S.result=null;S.street=0;S.phase='bet';S.aggr=null;
   S.posted=[put(S.players[S.sb],SB),put(S.players[S.bbi],BB)];
   for(let r=0;r<2;r++)for(let k=1;k<=n;k++)S.players[nx(S,S.button,k)].cards.push(S.deck.pop());
   S.cur=BB;S.minRaise=MINR;S.turn=findNext(S,S.bbi);
   if(S.turn===null)S.phase='roundEnd';
+}
+/* 세븐 카드 스터드: 블라인드 없이 모두 기본 베팅(BB 값)을 내고, 비공개 2장 + 공개 1장 */
+function startStud(S,deck){
+  const n=S.players.length;S.sb=S.bbi=-1;
+  S.deck=deck||shuffle(newDeck());S.board=[];S.burn=0;S.result=null;S.street=0;S.phase='bet';S.aggr=null;
+  const a=S.players.map(p=>{const x=put(p,BB);p.bet=0;return x});S.posted=[Math.max(...a),Math.max(...a)];
+  for(let r=0;r<3;r++)for(let k=1;k<=n;k++)S.players[nx(S,S.button,k)].cards.push({...S.deck.pop(),up:r===2});
+  S.cur=0;S.minRaise=MINR;openAction(S);
+}
+/* 공개 카드의 높이: 포카드 > 트리플 > 투 페어 > 원 페어 > 하이 카드 (스트레이트·플러시는 세지 않음) */
+function upValue(cards){
+  const c={};cards.forEach(x=>c[x.r]=(c[x.r]||0)+1);
+  const g=Object.keys(c).map(Number).sort((a,b)=>c[b]-c[a]||b-a),m=c[g[0]],two=c[g[1]]===2;
+  let v=m===4?4:m===3?3:m===2?(two?2:1):0;
+  for(let i=0;i<4;i++)v=v*15+(g[i]||0);return v;
+}
+/* 가장 높은 공개 패부터. 같으면 딜러 왼쪽부터 */
+function highShow(S){
+  let top=-1,who=null;
+  for(let k=1;k<=S.players.length;k++){const p=S.players[nx(S,S.button,k)];if(p.folded)continue;const v=upValue(p.cards.filter(c=>c.up));if(v>top){top=v;who=p.i}}
+  return who;
+}
+function openAction(S){
+  const f=highShow(S);S.turn=f===null?null:findNext(S,(f+S.players.length-1)%S.players.length);
+  S.phase=S.turn===null?'roundEnd':'bet';
 }
 function needs(S,p){
   if(p.folded||p.allin)return false;
@@ -217,13 +260,15 @@ function returnUncalled(S){
 }
 /* roundEnd -> next street, or finish */
 function advance(S){
-  if(alive(S).length<2||S.street===3){finish(S);return 'end'}
+  const stud=S.game==='stud';
+  if(alive(S).length<2||S.street===(stud?4:3)){finish(S);return 'end'}
   if(alive(S).filter(p=>!p.allin).length<2)S.players.forEach(p=>{if(!p.folded)p.show=true});
   S.street++;S.deck.pop();S.burn++;
-  const n=S.street===1?3:1;for(let i=0;i<n;i++)S.board.push(S.deck.pop());
+  if(stud){const n=S.players.length;for(let k=1;k<=n;k++){const p=S.players[nx(S,S.button,k)];if(!p.folded)p.cards.push({...S.deck.pop(),up:S.street<4})}}
+  else{const n=S.street===1?3:1;for(let i=0;i<n;i++)S.board.push(S.deck.pop())}
   S.players.forEach(p=>{p.bet=0;p.actedAt=null;if(!p.folded&&!p.allin)p.say=''});
   S.cur=0;S.minRaise=MINR;S.aggr=null;
-  S.turn=findNext(S,S.button);S.phase=S.turn===null?'roundEnd':'bet';
+  if(stud)openAction(S);else{S.turn=findNext(S,S.button);S.phase=S.turn===null?'roundEnd':'bet'}
   return 'street';
 }
 function finish(S){
@@ -239,7 +284,7 @@ function finish(S){
   if(live.length>1){
     if(live.some(p=>p.allin))live.forEach(p=>p.show=true);
     live.forEach(p=>hands[p.i]=best(p.cards.concat(S.board)));
-    const start=S.aggr!==null&&!S.players[S.aggr].folded?S.aggr:nx(S,S.button);
+    const start=S.aggr!==null&&!S.players[S.aggr].folded?S.aggr:S.game==='stud'?highShow(S):nx(S,S.button);
     for(let k=0;k<S.players.length;k++){const p=S.players[nx(S,start,k)];if(!p.folded)order.push(p.i)}
     const shown=[];
     for(const i of order){const p=S.players[i];
@@ -257,7 +302,21 @@ function finish(S){
   S.result={pots,hands,order,unc,showdown:live.length>1};
   S.phase='done';S.turn=null;
 }
-/* AI: sees only its own cards and the board */
+/* 스터드 승률: 내 카드, 상대의 공개 카드, 죽은 공개 카드만 본다 */
+function equityStud(own,ups,dead,n){
+  const known=new Set(own.concat(...ups,dead).map(c=>c.r*4+c.s));
+  const rest=newDeck().filter(c=>!known.has(c.r*4+c.s));let w=0;
+  const need=7-own.length+ups.reduce((a,u)=>a+7-u.length,0);
+  for(let t=0;t<n;t++){
+    for(let i=0;i<need;i++){const j=i+(Math.random()*(rest.length-i)|0);[rest[i],rest[j]]=[rest[j],rest[i]]}
+    let k=0;const take=x=>rest.slice(k,k+=x);
+    const me=best(own.concat(take(7-own.length))).v;let tie=1,lose=false;
+    for(const u of ups){const v=best(u.concat(take(7-u.length))).v;if(v>me){lose=true;break}if(v===me)tie++}
+    if(!lose)w+=1/tie;
+  }
+  return w/n;
+}
+/* AI: sees only its own cards, the board and face-up cards */
 function equity(own,board,opps,n){
   const known=new Set(own.concat(board).map(c=>c.r*4+c.s));
   const rest=newDeck().filter(c=>!known.has(c.r*4+c.s));let w=0;
@@ -273,7 +332,8 @@ function equity(own,board,opps,n){
 const STYLE=[null,{tight:.05,aggr:.35,bluff:.03},{tight:-.05,aggr:.25,bluff:.07},{tight:0,aggr:.6,bluff:.12}];
 function aiChoose(S){
   const p=S.players[S.turn],L=legal(S),st=STYLE[p.ai||p.i]||STYLE[1];
-  const opps=alive(S).length-1,eq=equity(p.cards,S.board,opps,S.board.length?150:220);
+  const opps=alive(S).length-1,others=S.players.filter(q=>q!==p),stud=S.game==='stud';
+  const eq=stud?equityStud(p.cards,others.filter(q=>!q.folded).map(q=>q.cards.filter(c=>c.up)),others.filter(q=>q.folded).flatMap(q=>q.cards.filter(c=>c.up)),150):equity(p.cards,S.board,opps,S.board.length?150:220);
   const fair=1/(opps+1),pot=S.players.reduce((a,q)=>a+q.total,0),odds=L.toCall/(pot+L.toCall||1);
   const strength=eq/fair+(Math.random()-.5)*.35-st.tight*2;
   const size=f=>Math.max(L.minTo,Math.min(L.max,Math.round((S.cur+(pot+L.toCall)*f)/UNIT)*UNIT));
@@ -294,7 +354,7 @@ function aiChoose(S){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const STREET=['프리플랍','플랍','턴','리버'];
+const STREETS={holdem:['프리플랍','플랍','턴','리버'],stud:['3번째 카드','4번째 카드','5번째 카드','6번째 카드','7번째 카드(히든)']};
 const AINAMES=['AI 신중이','AI 구경꾼','AI 공격수'];
 const cid=c=>c.r*4+c.s, unc=n=>({r:n>>2,s:n&3});
 const txt=c=>SUITS[c.s]+rn(c.r);
@@ -312,7 +372,9 @@ let mode=null;           // 'host' | 'guest'
 let session=0, net=null, myPid=null, myName='나', code='';
 let V=null;              // 지금 화면에 그리는 상태
 let myCards=[];          // 내 손패 (숫자)
-let dealt=0, shownBoard=0, settled=true, animating=0;
+let dealt=0, shownBoard=0, cardsShown=7, settled=true, animating=0;
+const isStud=()=>GAME==='stud';
+const HOLE=new Set([0,1,6]);      // 스터드의 비공개 카드 순번
 const flipped=new Map(), shownP=new Set();
 let logSeen=0, queue=[], pumping=null;
 
@@ -322,7 +384,7 @@ const posOf=i=>{const n=V.players.length,me=Math.max(0,meIdx());return LAYOUT[n]
 function cardHTML(c,key,hl){const k=V.hand+':'+key,now=Date.now();if(!flipped.has(k))flipped.set(k,now);const age=now-flipped.get(k);
   return `<div class="card ${c.s===1||c.s===2?'red':''} ${hl?'hl':''} ${age<600?'flip':''}" ${age<600?`style="animation-delay:-${age}ms"`:''}>${rn(c.r)}<i>${SUITS[c.s]}</i></div>`}
 const board=()=>V.board.map(unc);
-function handOf(i){const p=V.players[i];const c=(i===meIdx()?myCards:p.cards||[]);if(c.length<2||V.board.length<3)return null;return best(c.map(unc).concat(board()))}
+function handOf(i){const p=V.players[i];const c=(i===meIdx()?myCards:p.cards||[]).filter(x=>x!=null);if(isStud()?c.length<5:c.length<2||V.board.length<3)return null;return best(c.map(unc).concat(board()))}
 function winCards(){const set=new Set(),R=V.result;if(R&&R.showdown){const i=R.pots[0].winners[0],h=handOf(i);if(h)h.cards.forEach(c=>set.add(cid(c)))}return set}
 
 function render(){
@@ -331,10 +393,13 @@ function render(){
   seats.forEach(s=>s.className='seat empty');bets.forEach(b=>b.hidden=true);seats.forEach(s=>s.innerHTML='');
   V.players.forEach((p,i)=>{
     const at=posOf(i);let cards='';
+    const stud=isStud(),init=stud?3:2;
     if(V.phase!=='lobby')for(let k=0;k<p.nc;k++){
-      const order=k*n+((i-V.button+n-1)%n);if(order>=dealt)continue;
-      const c=i===me?myCards[k]:(shownP.has(i)&&p.cards?p.cards[k]:undefined);
-      cards+=c===undefined?BACK:cardHTML(unc(c),i+':'+c,hl.has(c))}
+      if(k<init){if(k*n+((i-V.button+n-1)%n)>=dealt)continue}else if(k>=cardsShown)continue;
+      const c=i===me?myCards[k]:(p.cards&&(shownP.has(i)||(stud&&!HOLE.has(k)))?p.cards[k]:undefined);
+      let h=c==null?BACK:cardHTML(unc(c),i+':'+c,hl.has(c));
+      if(stud&&i===me&&HOLE.has(k)&&c!=null)h=h.replace('class="card ','class="card hole ');
+      cards+=h}
     let tags='';if(V.phase!=='lobby'){if(i===V.button)tags+='<span class="tag">D 버튼</span>';if(i===V.sb)tags+='<span class="tag sb">스몰</span>';if(i===V.bbi)tags+='<span class="tag bb">빅</span>'}
     let say=p.say;const R=V.result;
     if(done&&R.showdown&&p.show){const h=handOf(i);if(h)say=handName(h.v)}
@@ -342,12 +407,12 @@ function render(){
     if(p.away)say='연결 끊김';
     if(done&&!p.stack)say=(say?say+' · ':'')+'탈락';
     seats[at].className='seat'+SEATCLS[at]+(V.turn===i&&V.phase==='bet'?' turn':'')+(p.folded?' out':'')+(done&&p.won?' win':'');
-    seats[at].innerHTML=`<div class="cards">${cards}</div><div class="box"><b>${esc(p.name)}</b>${i===me?' (나)':''}${tags}<br>${fmt(p.stack-(V.phase==='done'&&!settled?p.won||0:0))}<div class="say">${esc(say||'')}</div></div>`;
+    seats[at].innerHTML=`<div class="cards${stud?' stud':''}${i===me?' me':''}">${cards}</div><div class="box"><b>${esc(p.name)}</b>${i===me?' (나)':''}${tags}<br>${fmt(p.stack-(V.phase==='done'&&!settled?p.won||0:0))}<div class="say">${esc(say||'')}</div></div>`;
     if(p.bet&&V.phase!=='done'){bets[at].hidden=false;bets[at].textContent=fmt(p.bet)}
   });
-  let b='';if(V.phase!=='lobby')for(let k=0;k<5;k++)b+=k<shownBoard?cardHTML(unc(V.board[k]),'b'+k,hl.has(V.board[k])):'<div class="slot"></div>';
+  let b='';if(V.phase!=='lobby'&&!isStud())for(let k=0;k<5;k++)b+=k<shownBoard?cardHTML(unc(V.board[k]),'b'+k,hl.has(V.board[k])):'<div class="slot"></div>';
   $('board').innerHTML=b;
-  $('pot').textContent=V.phase==='lobby'?'':'팟 '+fmt(V.pot)+(V.phase!=='done'?' · '+STREET[V.street]:'');
+  $('pot').textContent=V.phase==='lobby'?'':'팟 '+fmt(V.pot)+(V.phase!=='done'?' · '+STREETS[GAME][V.street]:'');
   const mine=V.phase==='bet'&&me>=0&&V.turn===me&&!animating;
   ['fold','call','raise'].forEach(id=>$(id).hidden=!mine);
   $('raiseRow').hidden=!mine;
@@ -357,7 +422,7 @@ function render(){
   $('next').disabled=V.seatCount<2;
   $('aiAdd').hidden=$('aiDel').hidden=!boss||!!V.over;
   $('again').hidden=!(boss&&V.over);$('showResult').hidden=!V.over;
-  $('sub').textContent='블라인드 '+fmt(SB)+'/'+fmt(BB)+' · 시작 '+fmt(BUY)+' · 최소 레이즈 '+fmt(MINR)+' · 칩 단위 '+fmt(UNIT)+' · 노리밋';
+  $('sub').textContent=(isStud()?'세븐 스터드 · 기본 베팅 '+fmt(BB):'텍사스 홀덤 · 블라인드 '+fmt(SB)+'/'+fmt(BB))+' · 시작 '+fmt(BUY)+' · 최소 레이즈 '+fmt(MINR)+' · 칩 단위 '+fmt(UNIT)+' · 노리밋';
   $('aiAdd').disabled=V.ai>=4-V.humans;$('aiDel').disabled=V.ai<1;
   $('force').hidden=!(boss&&V.phase==='bet'&&!animating&&V.turn!==me&&!V.players[V.turn].ai);
   let m='';
@@ -402,19 +467,19 @@ async function applyView(v,cards,s){
   for(const [seq,line] of v.log)if(seq>logSeen){logSeen=seq;const d=document.createElement('div');d.textContent=line;$('log').appendChild(d);$('log').scrollTop=1e9}
   const stale=()=>s!==session;
   if(v.rules)setRules(v.rules);
-  if(v.phase==='lobby'){V=v;myCards=[];dealt=0;shownBoard=0;settled=true;$('log').scrollTop=1e9;closeResult();render();return}
+  if(v.phase==='lobby'){V=v;myCards=[];cardsShown=7;dealt=0;shownBoard=0;settled=true;$('log').scrollTop=1e9;closeResult();render();return}
   if(!same){
     flipped.clear();shownP.clear();myCards=cards||[];V=v;shownBoard=0;settled=true;
-    const n=v.players.length;
+    const n=v.players.length,init=isStud()?3:2;cardsShown=init;
     /* 처음 들어온 사람은 진행 중인 판을 바로 그린다 */
-    if(!prev&&(v.street>0||v.phase==='done')){dealt=n*2;shownBoard=v.board.length;v.players.forEach((p,i)=>p.cards&&shownP.add(i));render();if(v.over)openResult();return}
+    if(!prev&&(v.street>0||v.phase==='done')){dealt=n*init;cardsShown=7;shownBoard=v.board.length;v.players.forEach((p,i)=>p.show&&shownP.add(i));render();if(v.over)openResult();return}
     animating++;dealt=0;render();
-    for(let k=1;k<=n*2;k++){const i=(v.button+(k-1)%n+1)%n;fly(DECK,POS[posOf(i)],'fly card back');await sleep(430);if(stale()){animating=0;return}dealt=k;render()}
+    for(let k=1;k<=n*init;k++){const i=(v.button+(k-1)%n+1)%n;fly(DECK,POS[posOf(i)],'fly card back');await sleep(430);if(stale()){animating=0;return}dealt=k;render()}
     animating--;render();return;
   }
   animating++;
   if(cards)myCards=cards;
-  const ended=v.phase==='done'&&prev.phase!=='done',newStreet=v.board.length>prev.board.length;
+  const ended=v.phase==='done'&&prev.phase!=='done',newStreet=v.street>prev.street;
   V=v;if(ended)settled=false;
   v.players.forEach((p,i)=>{const q=prev.players[i];if(q&&p.total>q.total)fly(POS[posOf(i)],BETPOS[posOf(i)],'chipfly')});
   render();
@@ -424,11 +489,17 @@ async function applyView(v,cards,s){
     if(had)await sleep(730);
   }
   const order=(v.result&&v.result.order.length)?v.result.order:v.players.map((p,i)=>i);
-  for(const i of order){const p=v.players[i];if(i===meIdx()||shownP.has(i)||!p.cards)continue;shownP.add(i);render();await sleep(870);if(stale()){animating=0;return}}
-  if(newStreet){
+  for(const i of order){const p=v.players[i];if(i===meIdx()||shownP.has(i)||!p.show)continue;shownP.add(i);render();await sleep(870);if(stale()){animating=0;return}}
+  if(newStreet&&isStud()){
+    fly(DECK,[10,8],'fly card back');await sleep(600);
+    while(cardsShown<3+v.street){
+      for(let k=1;k<=v.players.length;k++){const i=(v.button+k)%v.players.length;if(v.players[i].nc<=cardsShown)continue;
+        fly(DECK,POS[posOf(i)],'fly card back');await sleep(430);if(stale()){animating=0;return}}
+      cardsShown++;render();await sleep(400)}
+  }else if(newStreet){
     fly(DECK,[10,8],'fly card back');await sleep(600);
     while(shownBoard<v.board.length){if(stale()){animating=0;return}fly(DECK,[50,46],'fly card back');await sleep(470);shownBoard++;render();await sleep(630)}
-  }else shownBoard=v.board.length;
+  }else{shownBoard=v.board.length;cardsShown=7}
   if(ended){
     v.result.pots.forEach(pt=>pt.winners.forEach(i=>fly([50,38],POS[posOf(i)],'chipfly')));
     await sleep(800);settled=true;
@@ -456,7 +527,12 @@ $('showResult').onclick=()=>{resultShown='';openResult()};
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const EC={name:'ECDH',namedCurve:'P-256'};
 let keys=null,myPub='';
-async function initKeys(){keys=await crypto.subtle.generateKey(EC,false,['deriveKey']);myPub=b64(await crypto.subtle.exportKey('raw',keys.publicKey))}
+async function initKeys(){
+  try{const o=JSON.parse(sessionStorage.getItem('pk-key'));keys={privateKey:await crypto.subtle.importKey('jwk',o.k,EC,false,['deriveKey'])};myPub=o.pub;return}catch(e){}
+  keys=await crypto.subtle.generateKey(EC,true,['deriveKey']);myPub=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
+  try{sessionStorage.setItem('pk-key',JSON.stringify({k:await crypto.subtle.exportKey('jwk',keys.privateKey),pub:myPub}))}catch(e){}
+}
+const idOf=async pub=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',unb(pub))).slice(0,6),b=>b.toString(16).padStart(2,'0')).join('');
 async function shared(pub){const k=await crypto.subtle.importKey('raw',unb(pub),EC,false,[]);return crypto.subtle.deriveKey({name:'ECDH',public:k},keys.privateKey,{name:'AES-GCM',length:128},false,['encrypt','decrypt'])}
 async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))))}
 async function open_(key,s){const [iv,d]=s.split('.');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(iv)},key,unb(d))))}
@@ -525,7 +601,7 @@ function view(){
   const v={hand:S.hand,phase:S.phase,street:S.street,board:S.board.map(cid),pot:S.players.reduce((a,p)=>a+p.total,0),button:S.button,sb:S.sb,bbi:S.bbi,posted:S.posted,...extra(),
     turn:S.turn,cur:S.cur,minRaise:S.minRaise,tseq:G.tseq,log:G.log,result:null,legal:S.phase==='bet'?legal(S):null,
     players:S.players.map(p=>{const o={id:p.id,name:p.name,ai:p.ai,stack:p.stack,bet:p.bet,total:p.total,say:p.say,nc:p.cards.length};
-      if(p.folded)o.folded=1;if(p.allin)o.allin=1;if(p.show){o.show=1;o.cards=p.cards.map(cid)}if(p.won)o.won=p.won;if(!p.ai&&!connected(p.id))o.away=1;return o}),...counts()};
+      if(p.folded)o.folded=1;if(p.allin)o.allin=1;if(p.show){o.show=1;o.cards=p.cards.map(cid)}else if(S.game==='stud'&&!p.folded)o.cards=p.cards.map(c=>c.up?cid(c):null);if(p.won)o.won=p.won;if(!p.ai&&!connected(p.id))o.away=1;return o}),...counts()};
   if(S.result){const R=S.result;v.result={pots:R.pots.map(p=>({amount:p.amount,winners:p.winners})),order:R.order,unc:R.unc,showdown:R.showdown}}
   return v;
 }
@@ -557,7 +633,7 @@ function beginHand(){
   if(old){const ids=old.players.map(p=>p.id);for(let k=0;k<ids.length;k++){const i=S.players.findIndex(p=>p.id===ids[(old.button-k+ids.length)%ids.length]);if(i>=0){S.button=i;break}}}
   S.hand=old?old.hand:0;startHand(S);G.S=S;G.tseq++;
   say(`── ${S.hand}번째 판 · 버튼 ${S.players[S.button].name} ──`);
-  say(`${S.players[S.sb].name} 스몰 ${S.posted[0]} · ${S.players[S.bbi].name} 빅 ${S.posted[1]}`);
+  say(isStud()?`모두 기본 베팅 ${fmt(BB)}씩`:`${S.players[S.sb].name} 스몰 ${S.posted[0]} · ${S.players[S.bbi].name} 빅 ${S.posted[1]}`);
   run(session);
 }
 async function run(s){
@@ -572,7 +648,7 @@ async function run(s){
       const a=aiChoose(S);apply(a.type,a.to);await emit();await sleep(130);
     }else if(S.phase==='roundEnd'){
       await sleep(600);if(s!==session||g!==G)break;
-      if(advance(S)==='street'){g.tseq++;say(`${STREET[S.street]}: ${S.board.map(txt).join(' ')}`)}
+      if(advance(S)==='street'){g.tseq++;say(isStud()?STREETS.stud[S.street]:`${STREETS.holdem[S.street]}: ${S.board.map(txt).join(' ')}`)}
       else{const R=S.result;
         if(R.unc)say(`${S.players[R.unc.i].name}: 콜받지 않은 ${fmt(R.unc.x)} 반환`);
         if(R.showdown)R.order.forEach(i=>{const p=S.players[i];say(p.show?`${p.name}: ${p.cards.map(txt).join(' ')} → ${handName(R.hands[i].v)}`:`${p.name}: 졌음(패 비공개)`)});
@@ -631,8 +707,8 @@ async function onGuests(list){
   for(const d of list){
     if(d.host||typeof d.pid!=='string'||typeof d.pub!=='string'||d.pid.length>20||/^ai/.test(d.pid)||d.pid===myPid)continue;
     let g=G.guests.get(d.pid);
-    if(!g||g.pub!==d.pub){try{g={pub:d.pub,key:await shared(d.pub),fresh:1}}catch(e){continue}}
-    g.name=String(d.name||'손님').slice(0,8)||'손님';g.act=d.act;now.set(d.pid,g);
+    if(!g||g.pub!==d.pub){try{if(await idOf(d.pub)!==d.pid)continue;g={pub:d.pub,key:await shared(d.pub),fresh:1}}catch(e){continue}}
+    g.name=String(d.name||'손님').slice(0,8)||'손님';if(typeof d.act==='string'){try{g.act=await open_(g.key,d.act)}catch(e){continue}}now.set(d.pid,g);
   }
   if(s!==session)return;
   let changed=false;
@@ -673,7 +749,7 @@ const sendMe=()=>net&&net.set({pid:myPid,name:myName,pub:myPub,act:myAct});
 function mine(type){
   const i=meIdx();if(animating||!V||V.phase!=='bet'||V.turn!==i)return;
   const a={n:V.tseq,type};if(type==='raise')a.to=+$('slider').value;
-  if(mode==='guest'){myAct=a;sendMe();['fold','call','raise','raiseRow'].forEach(id=>$(id).hidden=true);$('msg').textContent='보냈습니다…'}
+  if(mode==='guest'){const s=session;seal(hostKey,a).then(x=>{if(s===session){myAct=x;sendMe()}});['fold','call','raise','raiseRow'].forEach(id=>$(id).hidden=true);$('msg').textContent='보냈습니다…'}
   else humanAct(myPid,a);
 }
 $('fold').onclick=()=>mine('fold');$('call').onclick=()=>mine('call');$('raise').onclick=()=>mine('raise');
@@ -695,19 +771,18 @@ function leave(){
 $('leaveBtn').onclick=leave;
 const closeStart=()=>{$('start').hidden=true;busyStart(false)};
 function busyStart(b){['makeBtn','joinBtn'].forEach(id=>$(id).disabled=b)}
-const newPid=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
 function readName(def){const v=$('nick').value.trim().slice(0,8);myName=v||def;try{localStorage.setItem('pk-name',v)}catch(e){}}
 function readRules(){
-  const num=id=>Number($(id).value);
-  const r={buy:num('optBuy'),sb:num('optSb'),bb:num('optBb'),unit:num('optUnit')};
+  const num=id=>Number($(id).value),game=pickedGame();
+  const r={game,buy:num('optBuy'),sb:num(game==='stud'?'optAnte':'optSb'),bb:num(game==='stud'?'optAnte':'optBb'),unit:num('optUnit')};
   r.minr=$('optMinr').value.trim()?num('optMinr'):r.bb;
   if(![r.buy,r.sb,r.bb,r.unit,r.minr].every(x=>Number.isInteger(x)&&x>0))return '칩 설정은 모두 1 이상의 정수로 입력해 주세요.';
   if(r.buy>100000000)return '시작 칩은 1억 이하로 정해 주세요.';
-  if(r.sb%r.unit||r.bb%r.unit||r.buy%r.unit)return '스몰·빅 블라인드와 시작 칩은 최소 칩 단위의 배수여야 합니다.';
+  if(r.sb%r.unit||r.bb%r.unit||r.buy%r.unit)return (game==='stud'?'기본 베팅과':'스몰·빅 블라인드와')+' 시작 칩은 최소 칩 단위의 배수여야 합니다.';
   if(r.bb<r.sb)return '빅 블라인드는 스몰 블라인드보다 작을 수 없습니다.';
-  if(r.buy<r.bb*2)return '시작 칩은 빅 블라인드의 2배 이상이어야 합니다.';
+  if(r.buy<r.bb*2)return '시작 칩은 '+(game==='stud'?'기본 베팅':'빅 블라인드')+'의 2배 이상이어야 합니다.';
   if(r.minr%r.unit)return '최소 레이즈는 최소 칩 단위의 배수여야 합니다.';
-  if(r.minr<r.bb)return '최소 레이즈는 빅 블라인드 이상이어야 합니다.';
+  if(r.minr<r.bb)return '최소 레이즈는 '+(game==='stud'?'기본 베팅':'빅 블라인드')+' 이상이어야 합니다.';
   if(r.minr>r.buy)return '최소 레이즈는 시작 칩보다 클 수 없습니다.';
   try{localStorage.setItem('pk-rules',JSON.stringify(r))}catch(e){}
   return r;
@@ -724,8 +799,7 @@ async function startOnline(isHost){
     if(window.crypto&&crypto.subtle)await initKeys();
     readName(isHost?'방장':'손님');
     code=isHost?String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000):want;
-    myPid=null;try{myPid=sessionStorage.getItem('pk-pid')}catch(e){}
-    if(!myPid){myPid=newPid();try{sessionStorage.setItem('pk-pid',myPid)}catch(e){}}
+    myPid=!isHost&&myPub?await idOf(myPub):null;
     mode=isHost?'host':'guest';
     if(isHost){myPid='host';setRules(rules);G=newHost(rules);G.roster=[{id:myPid,name:myName,ai:0}]}
     let n=null,offline='';
@@ -752,7 +826,11 @@ window.addEventListener('pagehide',()=>{if(net)net.close()});
 
 document.querySelector('#ranks table').innerHTML=[['로열 플러시','A K Q J 10 같은 무늬'],['스트레이트 플러시','9 8 7 6 5 같은 무늬'],['포카드','8 8 8 8 K'],['풀하우스','Q Q Q 4 4'],['플러시','같은 무늬 5장'],['스트레이트','9 8 7 6 5'],['트리플','7 7 7 K 2'],['투 페어','J J 5 5 A'],['원 페어','10 10 A 7 3'],['하이 카드','A K 9 5 2']].map((r,i)=>`<tr><td>${i+1}</td><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
 $('rankBtn').onclick=()=>$('ranks').showModal();$('closeRanks').onclick=()=>$('ranks').close();
-try{const o=JSON.parse(localStorage.getItem('pk-rules'));if(o){$('optBuy').value=o.buy;$('optSb').value=o.sb;$('optBb').value=o.bb;$('optUnit').value=o.unit;if(o.minr>o.bb)$('optMinr').value=o.minr}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('pk-rules'));if(o){$('optBuy').value=o.buy;if(o.game==='stud'){$('gStud').checked=true;$('optAnte').value=o.bb}else{$('optSb').value=o.sb;$('optBb').value=o.bb}$('optUnit').value=o.unit;if(o.minr>o.bb)$('optMinr').value=o.minr}}catch(e){}
+const pickedGame=()=>$('gStud').checked?'stud':'holdem';
+function showGame(){const st=pickedGame()==='stud';$('sbLab').hidden=$('bbLab').hidden=st;$('anteLab').hidden=!st;$('optMinr').placeholder='비우면 '+(st?'기본 베팅':'빅 블라인드')+'과 같음'}
+$('gHold').onchange=$('gStud').onchange=showGame;
+showGame();
 let nick='';try{nick=localStorage.getItem('pk-name')||''}catch(e){}
 $('nick').value=nick;
 if(/^#\d{4}$/.test(location.hash))$('codeIn').value=location.hash.slice(1);

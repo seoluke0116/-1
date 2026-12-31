@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>카지노 텍사스 홀덤</title>
-<meta name="claude:search" content="카지노 현금 게임 규칙의 텍사스 홀덤입니다. 방 코드를 입력해 최대 4명이 함께하고, 빈자리는 AI로 채울 수 있습니다. 초보자 모드가 지금 적용되는 규칙을 알려 줍니다.">
+<meta name="claude:search" content="카지노 현금 게임 규칙의 텍사스 홀덤입니다. 방 코드를 입력해 최대 4명이 함께하고, 빈자리는 AI로 채울 수 있습니다.">
 <style>
 :root{--felt:#14543a;--rail:#3b2618;--ink:#eef2ee;--gold:#f0c54b;--bg:#0f1714}
 *{box-sizing:border-box}
@@ -20,14 +20,11 @@ header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;
 header h1{font-size:17px;margin:0 auto 0 0}
 header label{font-size:13px}
 header button{padding:6px 10px;font-size:13px}
-main{max-width:1180px;margin:0 auto;padding:0 12px 24px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px}
-@media(max-width:1040px){main{grid-template-columns:minmax(0,1fr)}}
-main.nohelp{grid-template-columns:minmax(0,1fr)}
+main{max-width:900px;margin:0 auto;padding:0 12px 24px}
 </style>
 <header>
 <h1>♠ 카지노 텍사스 홀덤 <small id="sub">노리밋 · 가상 칩</small></h1>
 <button id="rankBtn">족보 보기</button>
-<button id="helpBtn">초보자 모드 끄기</button>
 <button id="leaveBtn">나가기</button>
 </header>
 <style>
@@ -118,26 +115,14 @@ main.nohelp{grid-template-columns:minmax(0,1fr)}
 #raiseRow input[type=range]{width:min(320px,90vw);height:32px}
 #num{width:100px;font:inherit;padding:4px 8px;border-radius:6px;border:1px solid #47655a;background:#0d201a;color:var(--ink)}
 #numLab{width:100%;text-align:center}
-#hint{text-align:center;color:var(--gold);font-size:13px;padding-top:6px;min-height:24px}
 #log{background:#16221d;border-radius:10px;padding:8px 10px;height:150px;overflow:auto;font-size:13px}
 </style>
-<div id="hint"></div>
 <div id="actions">
 <div id="raiseRow"><span id="minLab"></span><input type="range" id="slider" step="10" aria-label="올릴 총액"><span id="maxLab"></span><label id="numLab">직접 입력 <input type="number" id="num" step="10" inputmode="numeric"></label></div>
 <button class="main" id="fold">폴드(포기)</button><button class="main" id="call">콜</button><button class="main" id="raise">레이즈</button><button class="main" id="next">게임 시작</button><button id="again">새 게임</button><button id="showResult">결과 보기</button><button id="aiAdd">AI 추가</button><button id="aiDel">AI 빼기</button><button id="force">대신 넘기기(응답 없을 때)</button>
 </div>
 <div id="log" aria-live="polite"></div>
 </section>
-<aside id="help">
-<style>
-#help{background:#16221d;border-radius:10px;padding:10px 12px;align-self:start}
-#help h2{font-size:15px;margin:4px 0 8px;color:var(--gold)}
-#help h3{font-size:13px;margin:10px 0 2px}
-#help p{margin:0 0 4px;font-size:13px}
-</style>
-<h2>지금 적용되는 규칙</h2>
-<div id="explain"></div>
-</aside>
 </main>
 <style>
 dialog{background:#16221d;color:var(--ink);border:1px solid var(--gold);border-radius:12px;max-width:420px;width:92%}
@@ -329,7 +314,7 @@ let V=null;              // 지금 화면에 그리는 상태
 let myCards=[];          // 내 손패 (숫자)
 let dealt=0, shownBoard=0, settled=true, animating=0;
 const flipped=new Map(), shownP=new Set();
-let logSeen=0, queue=[], pumping=null, helpOn=true;
+let logSeen=0, queue=[], pumping=null;
 
 const meIdx=()=>V?V.players.findIndex(p=>p.id===myPid):-1;
 const posOf=i=>{const n=V.players.length,me=Math.max(0,meIdx());return LAYOUT[n][(i-me+n)%n]};
@@ -392,8 +377,7 @@ function render(){
       const key=String(V.tseq);if(s.dataset.k!==key){s.dataset.k=key;s.value=L.minTo}
       amtText(document.activeElement===$('num'))}
   }
-  $('hint').textContent=mine?(V.legal.canCheck?'체크 = 돈을 더 내지 않고 넘기기':'콜 = '+fmt(V.legal.toCall)+'을 더 내고 계속하기 · 폴드 = 이번 판 포기'):'';
-  renderRoom();explain();
+  renderRoom();
 }
 function renderRoom(){
   $('room').hidden=false;
@@ -404,43 +388,6 @@ function amtText(typing){const L=V&&V.legal;if(!L)return;const v=+$('slider').va
 $('slider').oninput=()=>amtText();
 $('num').oninput=()=>{const v=+$('num').value,L=V.legal;if(v>=L.minTo&&v<=L.max){$('slider').value=v;amtText(true)}};
 $('num').onchange=()=>{const L=V.legal;let v=Math.round((+$('num').value||L.minTo)/UNIT)*UNIT;$('slider').value=Math.max(L.minTo,Math.min(L.max,v));amtText()};
-
-function explain(){
-  if(!helpOn||!V)return;
-  const H=[],sec=(t,...ps)=>H.push('<h3>'+t+'</h3>'+ps.filter(Boolean).map(x=>'<p>'+x+'</p>').join(''));
-  const i=meIdx(),me=V.players[i],n=V.players.length,two=n===2;
-  if(V.phase==='lobby'){sec('시작 전','방장이 <b>게임 시작</b>을 누르면 버튼(D)이 정해지고 블라인드 '+fmt(SB)+'과 '+fmt(BB)+'을 냅니다.','모두 '+fmt(BUY)+'칩으로 앉습니다. 판 시작 때 앞에 있는 칩만 걸 수 있고, 칩이 0이 되면 다시 채우지 못하고 관전합니다.','2명만 있으면 버튼이 스몰 블라인드를 내고, 프리플랍은 먼저·플랍부터는 나중에 행동합니다.')}
-  else{
-    if((V.outIds||[]).includes(myPid))sec('탈락','칩이 0이 되어 다음 판부터는 관전만 할 수 있습니다.');
-    else if(i>=0){
-      const pos=two?(V.button===i?'버튼 겸 스몰 블라인드: '+fmt(V.posted[0])+'을 냈고, 프리플랍은 먼저, 플랍부터는 나중에 행동합니다.':'빅 블라인드: '+fmt(V.posted[1])+'을 냈고, 프리플랍은 나중, 플랍부터는 먼저 행동합니다.')
-        :V.street>0&&V.button!==i?'플랍부터는 버튼 왼쪽부터 행동합니다.':V.button===i?'버튼: 플랍부터 마지막에 행동해서 가장 유리합니다.':V.sb===i?'스몰 블라인드: '+fmt(V.posted[0])+'을 의무로 냈습니다.':V.bbi===i?'빅 블라인드: '+fmt(V.posted[1])+'을 의무로 냈습니다.':'블라인드를 내지 않는 자리입니다. 프리플랍에서 계속하려면 콜하거나 올려야 합니다.';
-      sec('내 자리',pos);
-      if(myCards.length===2&&dealt>=n*2){const c=myCards.map(unc),all=c.concat(board().slice(0,shownBoard));
-        const h=all.length>=5?handName(best(all).v):c[0].r===c[1].r?rn(c[0].r)+' 원 페어':rn(Math.max(c[0].r,c[1].r))+' 하이';
-        sec('내 패',h+(me.folded?' (폴드함)':''),shownBoard===5?'7장 중 가장 좋은 5장입니다.':'')}
-    }
-    if(V.phase==='bet'){
-      if(V.turn===i&&!animating){const L=V.legal;
-        sec('지금 내 차례',
-          L.canCheck?'걸 금액이 없어 <b>체크</b>할 수 있습니다. 체크할 수 있을 때 폴드하면 손해만 봅니다.':'콜하려면 <b>'+fmt(L.toCall)+'</b>을 더 냅니다. 안 내려면 폴드합니다.',
-          L.canRaise?(L.minTo<V.cur+V.minRaise?'칩이 최소 레이즈에 못 미쳐 <b>올인</b>만 더 올릴 수 있습니다.':(L.isBet?'최소 벳은 <b>':'최소 레이즈 폭은 직전에 올린 폭(처음에는 방 설정값)입니다. 지금 최소는 <b>총 ')+fmt(L.minTo)+'</b>입니다.'):(!L.reopened?'<b>레이즈 불가:</b> 내가 행동한 뒤 최소 폭에 못 미치는 올인만 나왔습니다. 콜이나 폴드만 됩니다.':'더 올릴 수 없는 상황입니다.'),
-          L.canRaise?'노리밋: 막대나 숫자 입력으로 최소 금액부터 올인까지 정합니다.':'',
-          L.toCall>=me.stack&&L.toCall>0?'콜하면 올인입니다. 내가 낸 만큼만 상대에게서 가져올 수 있습니다.':'');
-        if(V.street===0&&V.bbi===i&&V.cur===BB)sec('빅 블라인드 옵션','아무도 올리지 않았으니 체크하거나 레이즈할 수 있습니다.');
-      }else if(V.turn!==i)sec('다른 사람 차례',esc(V.players[V.turn].name)+'의 차례를 기다립니다. 차례 전에 행동할 수 없습니다.');
-      sec(STREET[V.street],['각자 2장을 받았습니다. 빅 블라인드 왼쪽부터 행동합니다.','번 카드 1장을 버리고 3장을 깔았습니다. 버튼 왼쪽부터 행동합니다.','번 카드 뒤 4번째 카드를 깔았습니다.','마지막 카드입니다. 이 베팅이 끝나면 쇼다운입니다.'][V.street]);
-    }
-    if(V.players.some(p=>p.allin)&&V.phase!=='done')sec('올인·사이드 팟','올인한 사람은 자기가 낸 만큼까지만 겨룹니다. 그 위의 돈은 사이드 팟이 되어 나머지끼리 겨룹니다.','베팅할 사람이 1명 이하가 되면 패를 공개하고 남은 카드를 깝니다.');
-    if(V.phase==='done'&&!animating){const R=V.result,nm=k=>esc(V.players[k].name);
-      if(!R.showdown)sec('판 종료','다른 사람이 모두 폴드해 카드를 보이지 않고 팟을 가져갑니다.');
-      else{sec('쇼다운','마지막 라운드에서 마지막으로 벳·레이즈한 사람이 먼저, 없으면 버튼 왼쪽부터 보입니다.',V.players.some(p=>!p.folded&&p.allin)?'올인이 있으면 남은 사람 모두 패를 공개합니다.':'이길 수 없는 사람은 패를 안 보이고 버릴 수 있습니다.');
-        sec('팟 분배',...R.pots.map((pt,k)=>{const h=handOf(pt.winners[0]);return(R.pots.length>1?(k?'사이드 팟 '+k:'메인 팟')+' ':'팟 ')+fmt(pt.amount)+' → '+pt.winners.map(nm).join(', ')+(h?' ('+handName(h.v)+')':'')}),R.pots.some(p=>p.winners.length>1)?'5장이 같으면 무늬와 상관없이 나눕니다. 남는 칩은 버튼 왼쪽 승자부터 받습니다.':'')}
-      if(R.unc)sec('돌려받은 돈',nm(R.unc.i)+': 아무도 받아 주지 않은 '+fmt(R.unc.x)+'은 돌려줍니다.');
-    }
-  }
-  $('explain').innerHTML=H.join('');
-}
 
 /* ───────── 애니메이션: 상태가 바뀐 만큼 보여 준다 ───────── */
 function fly(from,to,cls){const t=table.getBoundingClientRect(),e=document.createElement('div');e.className=cls;e.style.left=from[0]+'%';e.style.top=from[1]+'%';e.style.transform='translate(-50%,-50%)';table.appendChild(e);e.getBoundingClientRect();e.style.left=to[0]+'%';e.style.top=to[1]+'%';setTimeout(()=>e.remove(),cls.startsWith('chipfly')?770:500)}
@@ -734,7 +681,7 @@ function reset(){session++;closeResult();queue=[];pumping=null;animating=0;V=nul
 function leave(){
   $('offline').textContent='';
   if(net)net.close();net=null;mode=null;G=null;reset();hostKey=null;hostPub='';pending=null;myAct=null;
-  seats.forEach(s=>s.innerHTML='');bets.forEach(b=>b.hidden=true);$('board').innerHTML='';$('pot').textContent='';$('explain').innerHTML='';
+  seats.forEach(s=>s.innerHTML='');bets.forEach(b=>b.hidden=true);$('board').innerHTML='';$('pot').textContent='';
   ['fold','call','raise','raiseRow','next','aiAdd','aiDel','force','room','again','showResult'].forEach(id=>$(id).hidden=true);
   $('start').hidden=false;$('startMsg').textContent='';busyStart(false);
 }
@@ -796,15 +743,13 @@ $('copyBtn').onclick=async()=>{
   setTimeout(()=>$('copyBtn').textContent='초대 복사',1500)};
 window.addEventListener('pagehide',()=>{if(net)net.close()});
 
-function setHelp(v){helpOn=v;$('help').hidden=!v;$('main').classList.toggle('nohelp',!v);$('helpBtn').textContent=v?'초보자 모드 끄기':'초보자 모드 켜기';try{localStorage.setItem('pk-help',v?'1':'0')}catch(e){}render()}
-$('helpBtn').onclick=()=>setHelp(!helpOn);
 document.querySelector('#ranks table').innerHTML=[['로열 플러시','A K Q J 10 같은 무늬'],['스트레이트 플러시','9 8 7 6 5 같은 무늬'],['포카드','8 8 8 8 K'],['풀하우스','Q Q Q 4 4'],['플러시','같은 무늬 5장'],['스트레이트','9 8 7 6 5'],['트리플','7 7 7 K 2'],['투 페어','J J 5 5 A'],['원 페어','10 10 A 7 3'],['하이 카드','A K 9 5 2']].map((r,i)=>`<tr><td>${i+1}</td><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
 $('rankBtn').onclick=()=>$('ranks').showModal();$('closeRanks').onclick=()=>$('ranks').close();
 try{const o=JSON.parse(localStorage.getItem('pk-rules'));if(o){$('optBuy').value=o.buy;$('optSb').value=o.sb;$('optBb').value=o.bb;$('optUnit').value=o.unit;if(o.minr>o.bb)$('optMinr').value=o.minr}}catch(e){}
-let saved=null,nick='';try{saved=localStorage.getItem('pk-help');nick=localStorage.getItem('pk-name')||''}catch(e){}
+let nick='';try{nick=localStorage.getItem('pk-name')||''}catch(e){}
 $('nick').value=nick;
 if(/^#\d{4}$/.test(location.hash))$('codeIn').value=location.hash.slice(1);
-leave();setHelp(saved!=='0');
+leave();
 </script>
 </body>
 </html>

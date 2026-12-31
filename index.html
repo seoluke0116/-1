@@ -477,9 +477,16 @@ async function connect(roomCode,isHost,onPeers,onFail){
     const peer=new Peer(isHost?hostId:undefined);let mine=null,opened=false;const conns=new Map(),data=new Map();
     const fire=()=>onPeers([...data.values()]);
     const wire=c=>{c.on('open',()=>{conns.set(c,1);if(mine)c.send(mine)});c.on('data',d=>{data.set(c,d);fire()});c.on('close',()=>{conns.delete(c);data.delete(c);fire()})};
-    const api={set:d=>{mine=d;conns.forEach((_,c)=>c.send(d))},close:()=>peer.destroy()};
-    peer.on('error',e=>{const m=e.type==='peer-unavailable'?'그런 방 코드가 없습니다.':e.type==='unavailable-id'?'이미 쓰는 방 코드입니다. 다시 만들어 주세요.':'연결에 실패했습니다. ('+e.type+')';opened?onFail(m):no(new Error(m))});
-    peer.on('open',()=>{opened=true;if(!isHost)wire(peer.connect(hostId,{reliable:true}));ok(api)});
+    /* 화면이 잠깐 뒤로 가면 중계 서버와 끊길 수 있어 다시 붙는다 */
+    const revive=()=>{if(opened&&!peer.destroyed&&peer.disconnected)peer.reconnect()};
+    peer.on('disconnected',()=>setTimeout(revive,1000));
+    const timer=setInterval(revive,3000);document.addEventListener('visibilitychange',revive);
+    const stop=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',revive);peer.destroy()};
+    const giveUp=setTimeout(()=>{if(!opened){stop();no(new Error('중계 서버에 접속하지 못했습니다. VPN을 끄거나 다른 인터넷(와이파이·데이터)으로 바꿔 보세요.'))}},15000);
+    const api={set:d=>{mine=d;conns.forEach((_,c)=>c.send(d))},close:stop};
+    peer.on('error',e=>{if(opened&&['network','server-error','socket-error','socket-closed'].includes(e.type))return;
+      const m=e.type==='peer-unavailable'?'그런 방 코드가 없습니다. 방장도 같은 주소에서 방을 만들었는지, 방장 화면이 켜져 있는지 확인해 주세요.':e.type==='unavailable-id'?'이미 쓰는 방 코드입니다. 다시 만들어 주세요.':'연결에 실패했습니다. ('+e.type+')';if(opened)onFail(m);else{clearTimeout(giveUp);stop();no(new Error(m))}});
+    peer.on('open',()=>{clearTimeout(giveUp);if(opened)return;opened=true;if(!isHost)wire(peer.connect(hostId,{reliable:true}));ok(api)});
     if(isHost)peer.on('connection',wire);
   });
 }
@@ -731,7 +738,7 @@ async function startOnline(isHost){
     if(isHost){closeStart();$('offline').textContent=offline?'친구 참여 불가: '+offline+' AI를 추가해 혼자 할 수는 있습니다.':'';emit()}
     else{lastHost=0;sendMe();$('room').hidden=false;$('roomCode').textContent=code;
       $('startMsg').textContent='방을 찾는 중…';
-      setTimeout(()=>{if(s===session&&!lastHost){leave();$('codeIn').value=want;$('startMsg').textContent='방을 찾지 못했습니다. 코드와 방장 화면이 켜져 있는지 확인해 주세요.'}},12000);
+      setTimeout(()=>{if(s===session&&!lastHost){leave();$('codeIn').value=want;$('startMsg').textContent='방장과 연결하지 못했습니다. 코드와 방장 화면을 확인하고, VPN을 끄거나 두 기기를 같은 와이파이에 연결해 보세요.'}},20000);
     }
   }catch(e){if(s===session){leave();$('startMsg').textContent=e.message}}
 }
